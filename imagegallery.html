@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Responsive Image Gallery</title>
+  <style>
+    :root{
+      --gap: 12px;
+      --card-radius: 12px;
+      --transition: 300ms cubic-bezier(.2,.8,.2,1);
+      --max-width: 1200px;
+      --bg: #0f172a;
+      --card-bg: #0b1220;
+      --accent: #7c3aed;
+      --text: #e6eef8;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background:linear-gradient(180deg,var(--bg),#041025);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:24px;
+      display:flex;
+      justify-content:center;
+    }
+
+    .wrap{width:100%;max-width:var(--max-width)}
+
+    header{
+      display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px
+    }
+    h1{margin:0;font-size:20px}
+    .controls{display:flex;gap:10px;align-items:center}
+
+    /* Category pills */
+    .categories{display:flex;gap:10px;flex-wrap:wrap}
+    .pill{
+      padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.03);
+      cursor:pointer;transition:all var(--transition);font-size:14px
+    }
+    .pill.active{background:linear-gradient(90deg,var(--accent),#4f46e5);box-shadow:0 6px 18px rgba(79,70,229,0.14);color:white}
+
+    /* Filters */
+    .filters{display:flex;gap:8px;align-items:center}
+    .filter-toggle{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);background:transparent;cursor:pointer}
+
+    /* Grid */
+    .gallery{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--gap);
+    }
+    .card{
+      position:relative;overflow:hidden;border-radius:var(--card-radius);background:var(--card-bg);cursor:pointer;min-height:120px;display:flex;align-items:center;justify-content:center;
+      transition:transform var(--transition),box-shadow var(--transition);
+      box-shadow:0 6px 18px rgba(2,6,23,0.6);
+    }
+    .card:hover{transform:translateY(-6px) scale(1.01);box-shadow:0 18px 40px rgba(2,6,23,0.8)}
+
+    .card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform var(--transition),filter var(--transition)}
+
+    .meta{
+      position:absolute;left:10px;bottom:10px;padding:6px 8px;border-radius:8px;background:linear-gradient(180deg,rgba(0,0,0,0.0),rgba(0,0,0,0.45));backdrop-filter:blur(2px);font-size:13px
+    }
+
+    /* Hover overlay */
+    .overlay{
+      position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.25));opacity:0;transition:opacity var(--transition);
+    }
+    .card:hover .overlay{opacity:1}
+
+    /* Lightbox */
+    .lightbox{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,6,23,0.7);z-index:9999;padding:20px
+    }
+    .lightbox.open{display:flex}
+
+    .viewer{
+      position:relative;max-width:90%;max-height:90%;display:flex;align-items:center;justify-content:center;gap:12px
+    }
+    .viewer img{max-width:calc(100vw - 160px);max-height:calc(100vh - 160px);object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(2,6,23,.8)}
+
+    .nav-btn{
+      background:rgba(255,255,255,0.06);border:none;padding:12px;border-radius:10px;cursor:pointer;backdrop-filter:blur(6px);transition:transform var(--transition);
+    }
+    .nav-btn:hover{transform:translateY(-4px)}
+
+    .close{
+      position:absolute;top:18px;right:18px;background:rgba(0,0,0,0.4);border-radius:8px;padding:8px 10px;border:1px solid rgba(255,255,255,0.06);cursor:pointer
+    }
+
+    /* Caption area */
+    .caption{color:#dbeafe;font-size:14px;margin-top:8px;text-align:center}
+
+    /* Responsive tweaks */
+    @media (max-width:600px){
+      header{gap:8px}
+      .pill{padding:6px 10px;font-size:13px}
+      .viewer img{max-width:calc(100vw - 60px);max-height:calc(100vh - 160px)}
+    }
+
+    /* Nice small animations */
+    .fade-in{animation:fadeIn 360ms ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    /* small accessibility focus styles */
+    :focus{outline:2px solid rgba(124,58,237,0.35);outline-offset:3px}
+
+    /* Utility hidden */
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Responsive Image Gallery</h1>
+        <div style="opacity:.8;font-size:13px;margin-top:6px">Hover effects • Lightbox • Keyboard nav • Filters & categories</div>
+      </div>
+
+      <div class="controls">
+        <div class="categories" role="tablist" aria-label="Categories">
+          <button class="pill active" data-cat="all" aria-pressed="true">All</button>
+          <button class="pill" data-cat="nature">Nature</button>
+          <button class="pill" data-cat="city">City</button>
+          <button class="pill" data-cat="people">People</button>
+          <button class="pill" data-cat="tech">Tech</button>
+        </div>
+
+        <div class="filters" style="margin-left:12px">
+          <button class="filter-toggle" data-filter="none">Normal</button>
+          <button class="filter-toggle" data-filter="grayscale">Grayscale</button>
+          <button class="filter-toggle" data-filter="sepia">Sepia</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="gallery" id="gallery">
+        <!-- Each .card should include data attributes for category and caption -->
+
+        <figure class="card" data-category="nature" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Mountain lake" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Mountain lake</figcaption>
+        </figure>
+
+        <figure class="card" data-category="city" data-src="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="City skyline at dusk" src="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">City skyline</figcaption>
+        </figure>
+
+        <figure class="card" data-category="people" data-src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Portrait of a woman" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Portrait</figcaption>
+        </figure>
+
+        <figure class="card" data-category="tech" data-src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Modern desk with laptop" src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Workspace</figcaption>
+        </figure>
+
+        <figure class="card" data-category="nature" data-src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Forest trail" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Forest Trail</figcaption>
+        </figure>
+
+        <figure class="card" data-category="city" data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Historic street" src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Old street</figcaption>
+        </figure>
+
+        <figure class="card" data-category="people" data-src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Group of friends" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Friends</figcaption>
+        </figure>
+
+        <figure class="card" data-category="tech" data-src="https://images.unsplash.com/photo-1526378721839-2490cf2f2e83?auto=format&fit=crop&w=1500&q=80" tabindex="0">
+          <img alt="Robotics closeup" src="https://images.unsplash.com/photo-1526378721839-2490cf2f2e83?auto=format&fit=crop&w=800&q=60" loading="lazy">
+          <div class="overlay"></div>
+          <figcaption class="meta">Robotics</figcaption>
+        </figure>
+
+      </section>
+    </main>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Image viewer">
+      <div class="viewer fade-in" role="document">
+        <button class="nav-btn" id="prevBtn" aria-label="Previous image">◀</button>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <img id="lightboxImg" alt="Expanded photo">
+          <div class="caption" id="lightboxCaption"></div>
+        </div>
+        <button class="nav-btn" id="nextBtn" aria-label="Next image">▶</button>
+
+        <button class="close" id="closeBtn" aria-label="Close viewer">✕</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function(){
+      const gallery = document.getElementById('gallery');
+      const cards = Array.from(gallery.querySelectorAll('.card'));
+      const pills = Array.from(document.querySelectorAll('.pill'));
+      const filterBtns = Array.from(document.querySelectorAll('.filter-toggle'));
+
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightboxImg');
+      const lbCaption = document.getElementById('lightboxCaption');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const closeBtn = document.getElementById('closeBtn');
+
+      let activeIndex = -1;
+      let activeFilter = 'none';
+
+      function openLightbox(idx){
+        const card = cards[idx];
+        if(!card) return;
+        const full = card.dataset.src;
+        const caption = card.querySelector('.meta')?.textContent || '';
+        lbImg.src = full;
+        lbImg.alt = caption;
+        lbCaption.textContent = caption;
+        activeIndex = idx;
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden','false');
+        // focus for keyboard
+        closeBtn.focus();
+      }
+
+      function closeLightbox(){
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden','true');
+        activeIndex = -1;
+        lbImg.src = '';
+      }
+
+      function showNext(){
+        if(activeIndex < 0) return;
+        // find next visible card
+        let i = activeIndex;
+        for(let step=1; step<=cards.length; step++){
+          const idx = (i + step) % cards.length;
+          if(!cards[idx].classList.contains('hidden')){ openLightbox(idx); break; }
+        }
+      }
+      function showPrev(){
+        if(activeIndex < 0) return;
+        let i = activeIndex;
+        for(let step=1; step<=cards.length; step++){
+          const idx = (i - step + cards.length) % cards.length;
+          if(!cards[idx].classList.contains('hidden')){ openLightbox(idx); break; }
+        }
+      }
+
+      // attach click handlers for cards
+      cards.forEach((card, idx)=>{
+        card.addEventListener('click',()=>openLightbox(idx));
+        card.addEventListener('keydown',(e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(idx);} });
+      });
+
+      // pills (categories)
+      pills.forEach(p=>p.addEventListener('click',()=>{
+        pills.forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false')});
+        p.classList.add('active');p.setAttribute('aria-pressed','true');
+        const cat = p.dataset.cat;
+        // filter
+        cards.forEach(c=>{
+          if(cat === 'all' || c.dataset.category === cat){ c.classList.remove('hidden'); }
+          else{ c.classList.add('hidden'); }
+        });
+      }));
+
+      // image filters (css filters)
+      filterBtns.forEach(btn=>btn.addEventListener('click',()=>{
+        filterBtns.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        // set style on images
+        const imgs = gallery.querySelectorAll('img');
+        imgs.forEach(img=>{
+          if(activeFilter === 'grayscale') img.style.filter = 'grayscale(100%)';
+          else if(activeFilter === 'sepia') img.style.filter = 'sepia(60%) contrast(1.02)';
+          else img.style.filter = '';
+        });
+      }));
+
+      // lightbox navigation
+      nextBtn.addEventListener('click',showNext);
+      prevBtn.addEventListener('click',showPrev);
+      closeBtn.addEventListener('click',closeLightbox);
+
+      // click outside image closes
+      lightbox.addEventListener('click',(e)=>{
+        if(e.target === lightbox) closeLightbox();
+      });
+
+      // keyboard nav
+      document.addEventListener('keydown',(e)=>{
+        if(lightbox.classList.contains('open')){
+          if(e.key === 'ArrowRight') showNext();
+          if(e.key === 'ArrowLeft') showPrev();
+          if(e.key === 'Escape') closeLightbox();
+        }
+      });
+
+      // accessibility: trap focus minimally
+      lightbox.addEventListener('keydown',(e)=>{
+        if(e.key === 'Tab'){
+          // keep focus inside the lightbox buttons
+          const focusables = [prevBtn, nextBtn, closeBtn];
+          const idx = focusables.indexOf(document.activeElement);
+          if(e.shiftKey && idx === 0){ e.preventDefault(); focusables[focusables.length-1].focus(); }
+          else if(!e.shiftKey && idx === focusables.length-1){ e.preventDefault(); focusables[0].focus(); }
+        }
+      });
+
+      // progressive enhancement: if JS disabled, the gallery still shows static images
+
+      // simple lazy-loading fallback: swap small -> full on open (already used data-src)
+      // ensure cards array stays accurate if DOM changes (e.g., filtering)
+
+    })();
+  </script>
+</body>
+</html>
